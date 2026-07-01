@@ -1,19 +1,21 @@
-#!/bin/bash
+#!/data/data/com.termux/files/usr/bin/bash
 
-echo "⚙️ SWRLZ ONE-COMMAND BOOTSTRAP STARTING..."
+set -e
+
+echo "⚙️ SWRLZ BOOTSTRAP v2 STARTING..."
 
 PROJECT="swrzl-core"
 
-rm -rf $PROJECT
-mkdir -p $PROJECT
-cd $PROJECT
+rm -rf "$PROJECT"
+mkdir -p "$PROJECT"
+cd "$PROJECT"
 
 echo "📁 Creating structure..."
 
 mkdir -p backend worker storage/uploads storage/workspace storage/output .github/workflows
 
 # ---------------- BACKEND ----------------
-cat > backend/main.py << 'EOF'
+cat > backend/main.py << 'PY'
 from fastapi import FastAPI, UploadFile
 import zipfile, os
 
@@ -35,16 +37,15 @@ async def upload(file: UploadFile):
         z.extractall("storage/workspace")
 
     return {"status": "uploaded"}
-EOF
 
 @app.get("/build")
 def build():
     os.system("bash worker/runner.sh")
     return {"status": "build_started"}
-EOF
+PY
 
 # ---------------- WORKER ----------------
-cat > worker/runner.sh << 'EOF'
+cat > worker/runner.sh << 'SH'
 #!/bin/bash
 
 echo "BUILD START"
@@ -55,19 +56,19 @@ mkdir -p storage/output
 cp -r storage/workspace/* storage/output/
 
 echo "BUILD COMPLETE"
-EOF
+SH
 
 chmod +x worker/runner.sh
 
 # ---------------- REQUIREMENTS ----------------
-cat > requirements.txt << 'EOF'
+cat > requirements.txt << 'REQ'
 fastapi
 uvicorn
 python-multipart
-EOF
+REQ
 
 # ---------------- GITHUB ACTIONS ----------------
-cat > .github/workflows/build.yml << 'EOF'
+cat > .github/workflows/build.yml << 'YML'
 name: SWRLZ BUILD
 
 on:
@@ -90,18 +91,18 @@ jobs:
         with:
           name: swrzl-output
           path: storage/output/
-EOF
+YML
 
 # ---------------- README ----------------
-cat > README.md << 'EOF'
+cat > README.md << 'MD'
 # SWRLZ CORE
 
 Upload ZIP → Build → Artifact Output System
-EOF
+MD
 
 cd ..
 
-zip -r swrzl-core.zip swrzl-core
+zip -r swrzl-core.zip swrzl-core >/dev/null
 
 echo "✅ DONE"
 echo "📦 Project: swrzl-core"
